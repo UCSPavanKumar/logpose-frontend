@@ -58,10 +58,10 @@ jobs:
           script: |
             echo "Deploying"
             sudo mkdir /var/www/html/logposefe
-            git clone https://github.com/UCSPavanKumar/logpose-frontend.git
+            git pull origin main
             cd logpose-frontend
             npm install
             npm run build
-            sudo cp -R build/ /var/www/html/logposefe/
+            sudo cp -R dist/ /var/www/html/logposefe/
             sudo systemctl reload nginx
             
