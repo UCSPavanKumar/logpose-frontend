@@ -31,7 +31,7 @@ jobs:
           script: |
             set -e
             if ! command -v nginx &> /dev/null; then
-              sudo apt-get update && sudo apt-get install -y nginx nodejs
+              sudo apt-get update && sudo apt-get install -y nginx nodejs npm
             fi
             sudo mv /tmp/app_fe.conf /etc/nginx/sites-available/app_fe.conf
             sudo ln -sf /etc/nginx/sites-available/app_fe.conf /etc/nginx/sites-enabled/
@@ -60,6 +60,7 @@ jobs:
             sudo mkdir /var/www/html/logposefe
             git clone https://github.com/UCSPavanKumar/logpose-frontend.git
             cd logpose-frontend
+            npm install
             npm run build
             sudo cp -R build/ /var/www/html/logposefe/
             sudo systemctl reload nginx
