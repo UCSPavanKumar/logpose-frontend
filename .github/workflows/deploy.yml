@@ -1,0 +1,66 @@
+name: deploy to ec2
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Copy nginx conf file to nginx sites available
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_FE_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "nginx/app_fe.conf"
+          target: "/tmp/"
+          strip_components: 1
+
+      - name: Install Dependencies for Nginx and load conf to nginx
+        uses: appleboy/ssh-action@v1
+        with:
+          key: ${{ secrets.EC2_SSH_KEY }}
+          host: ${{ secrets.EC2_FE_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          port: 22
+          script: |
+            set -e
+            if ! command -v nginx &> /dev/null; then
+              sudo apt-get update && sudo apt-get install -y nginx nodejs
+            fi
+            sudo mv /tmp/app_fe.conf /etc/nginx/sites-available/app_fe.conf
+            sudo ln -sf /etc/nginx/sites-available/app_fe.conf /etc/nginx/sites-enabled/
+            sudo rm -f /etc/nginx/sites-enabled/default
+            sudo nginx -t
+            
+
+      - name: Copy .env file to EC2 via SCP
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_FE_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: ".env.example"
+          target: "/home/ubuntu/envs"
+
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          key: ${{ secrets.EC2_SSH_KEY }}
+          host: ${{ secrets.EC2_FE_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          port: 22
+          script: |
+            echo "Deploying"
+            sudo mkdir /var/www/html/logposefe
+            git clone https://github.com/UCSPavanKumar/logpose-frontend.git
+            cd logpose-frontend
+            npm run build
+            sudo cp -R build/ /var/www/html/logposefe/
+            sudo systemctl reload nginx
+            
